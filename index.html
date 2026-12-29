@@ -80,6 +80,19 @@
     border-radius: 999px;
     display: none;
   }
+  .lock-state {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    display: none;
+  }
+  .lock-state.unlocked { background: rgba(18, 128, 57, 0.85); }
   button:hover { background: #388bfd; }
   button:disabled { background: #33404d; cursor: default; }
 </style>
@@ -91,6 +104,7 @@
     <div class="placeholder" id="placeholder">Camera is off</div>
     <div class="status" id="status">Loading hand tracking...</div>
     <div class="fps" id="fps">FPS: 0</div>
+    <div class="lock-state" id="lockState">Locked</div>
   </div>
   <button id="startBtn">Start Camera</button>
 
@@ -105,6 +119,72 @@
   const fpsEl = document.getElementById('fps');
   let frameCount = 0;
   let fpsLastTime = performance.now();
+  const lockEl = document.getElementById('lockState');
+  const CODE = [1, 2, 2, 4];
+  let progress = 0;
+  let unlocked = false;
+  let stableCount = -1;
+  let stableSince = 0;
+  let awaitingChange = false;
+  let lastDigitTime = 0;
+
+  function countFingers(lm) {
+    let count = 0;
+    const tips = [8, 12, 16, 20];
+    const pips = [6, 10, 14, 18];
+    for (let i = 0; i < 4; i++) {
+      if (lm[tips[i]].y < lm[pips[i]].y) count++;
+    }
+    return count;
+  }
+
+  function showLock() {
+    if (unlocked) {
+      lockEl.textContent = 'Unlocked';
+      lockEl.classList.add('unlocked');
+    } else {
+      lockEl.textContent = 'Locked ' + '●'.repeat(progress) + '○'.repeat(CODE.length - progress);
+      lockEl.classList.remove('unlocked');
+    }
+  }
+
+  function registerDigit(digit) {
+    lastDigitTime = performance.now();
+    if (digit === CODE[progress]) {
+      progress++;
+      if (progress === CODE.length) {
+        unlocked = true;
+        setStatus('Unlocked');
+      } else {
+        setStatus('Digit accepted');
+      }
+    } else {
+      progress = (digit === CODE[0]) ? 1 : 0;
+      setStatus('Wrong digit, start again');
+    }
+    showLock();
+  }
+
+  function handleCount(count) {
+    if (unlocked) return;
+    const now = performance.now();
+    if (progress > 0 && now - lastDigitTime > 6000) {
+      progress = 0;
+      showLock();
+      setStatus('Timed out, start again');
+    }
+    if (count !== stableCount) {
+      stableCount = count;
+      stableSince = now;
+      if (count === 0) awaitingChange = false;
+      return;
+    }
+    if (awaitingChange) return;
+    if (count > 0 && now - stableSince >= 600) {
+      awaitingChange = true;
+      registerDigit(count);
+    }
+  }
 
   const CONNECTIONS = [
     [0,1],[1,2],[2,3],[3,4],
@@ -136,10 +216,15 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const list = results.multiHandLandmarks || [];
     if (!list.length) {
-      setStatus('No hand detected');
+      handleCount(0);
+      if (!unlocked) setStatus('No hand detected');
       return;
     }
-    setStatus(list.length === 1 ? 'Hand detected' : list.length + ' hands detected');
+    const fingers = countFingers(list[0]);
+    handleCount(fingers);
+    if (!unlocked && performance.now() - lastDigitTime > 1200) {
+      setStatus('Fingers: ' + fingers);
+    }
     for (const lm of list) {
       ctx.strokeStyle = '#2ee66b';
       ctx.lineWidth = 3;
@@ -191,6 +276,8 @@
       placeholder.style.display = 'none';
       startBtn.style.display = 'none';
       fpsEl.style.display = 'block';
+      lockEl.style.display = 'block';
+      showLock();
       setStatus('Show your hand to the camera');
       running = true;
       loop();
