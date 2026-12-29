@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Hand Lock</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        --bg: #e9efec; --panel: #ffffff; --panel-2: #f2f6f3;
+        --ink: #12201a; --muted: #5a6d62; --line: #d6e0d9;
+        --accent: #0b8a5f; --accent-ink: #ffffff;
+        --amber: #d97706; --danger: #c2410c; --stage: #070d0a;
+        --radius: 18px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #070b09; --panel: #101713; --panel-2: #161f1a;
+          --ink: #e9f2ec; --muted: #93a69a; --line: #223028;
+          --accent: #2fbf8f; --accent-ink: #04150d;
+          --amber: #f5a623; --danger: #fb923c; --stage: #04070a;
+        }
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html, body { margin: 0; }
+      body {
+        background: var(--bg); color: var(--ink);
+        font-family: "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main { max-width: 1140px; margin: 0 auto; padding: 20px 16px 44px; }
+      .head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 20px; margin-bottom: 16px; }
+      h1 { font-size: clamp(26px, 4.5vw, 38px); line-height: 1.15; margin: 0; font-weight: 700; }
+      h1 .en { color: var(--accent); }
+      .sub { color: var(--muted); margin: 6px 0 0; font-size: 15.5px; max-width: 600px; line-height: 1.55; }
+      .badge {
+        font-size: 13px; font-weight: 600; color: var(--muted);
+        border: 1px solid var(--line); background: var(--panel);
+        padding: 7px 12px; border-radius: 999px; white-space: nowrap;
+      }
+      .badge b { color: var(--accent); }
+      .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+      @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+      .stage-card {
+        background: var(--stage); border-radius: 22px; overflow: hidden;
+        border: 1px solid var(--line); box-shadow: 0 18px 44px rgba(0,0,0,.25);
+      }
+      .stage {
+        position: relative; aspect-ratio: 4 / 3; overflow: hidden;
+        background: radial-gradient(120% 90% at 50% 0%, rgba(47,191,143,.16), transparent 55%), var(--stage);
+      }
+      @media (max-width: 560px) { .stage { aspect-ratio: 3 / 4; } }
+      .stage video, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .stage video { object-fit: contain; }
+      .stage.mirrored video { transform: scaleX(-1); }
+      .stage canvas { pointer-events: none; z-index: 2; }
+      .stage-top {
+        position: absolute; top: 12px; left: 12px; right: 12px; z-index: 4;
+        display: flex; justify-content: space-between; align-items: center; gap: 10px; pointer-events: none;
+      }
+      .status {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: rgba(5,10,8,.62); color: #e8f5ee;
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255,255,255,.14);
+        padding: 7px 13px; border-radius: 999px; font-size: 14px; font-weight: 600; max-width: 78%;
+      }
+      .dot { width: 9px; height: 9px; border-radius: 50%; background: #8a9a90; flex: none; }
+      .dot.live { background: #34d399; box-shadow: 0 0 0 4px rgba(52,211,153,.22); }
+      .dot.warn { background: #f5a623; box-shadow: 0 0 0 4px rgba(245,166,35,.2); }
+      .fps {
+        font-family: ui-monospace, Menlo, monospace;
+        background: rgba(5,10,8,.62); color: #b9e8d2;
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255,255,255,.14);
+        padding: 7px 11px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      }
+      .placeholder {
+        position: absolute; inset: 0; z-index: 3;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding: 28px; gap: 6px; color: #d7e6dc;
+      }
+      .placeholder[hidden] { display: none; }
+      .placeholder.loading { background: rgba(5,10,8,.45); }
+      .placeholder h2 { margin: 0; font-size: 21px; font-weight: 700; color: #f2f8f4; }
+      .placeholder p { margin: 0; color: #9db3a6; font-size: 15px; line-height: 1.6; max-width: 430px; }
+      .placeholder .err { color: #fdba74; font-weight: 600; }
+
+      .lockwrap {
+        position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%);
+        z-index: 3; pointer-events: none; text-align: center; width: max-content; max-width: 94%;
+      }
+      .lockwrap[hidden] { display: none; }
+      .lockring {
+        width: 128px; height: 128px; margin: 0 auto; border-radius: 50%;
+        display: grid; place-items: center;
+        background: rgba(6,14,10,.55);
+        backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+        border: 2px solid rgba(245,166,35,.65);
+        box-shadow: 0 0 0 10px rgba(245,166,35,.08), 0 18px 44px rgba(0,0,0,.45);
+        color: #fbbf24;
+        transition: border-color .35s ease, color .35s ease, box-shadow .35s ease, transform .35s ease;
+      }
+      .lockring svg { width: 56px; height: 56px; }
+      .lockring .shackle { transition: transform .45s cubic-bezier(.34,1.56,.64,1); transform-origin: 17px 11px; }
+      .lockwrap.matched .lockring { border-color: rgba(52,211,153,.8); color: #34d399; box-shadow: 0 0 0 10px rgba(52,211,153,.1), 0 18px 44px rgba(0,0,0,.45); }
+      .lockwrap.open .lockring { border-color: rgba(52,211,153,.95); color: #34d399; transform: scale(1.08); box-shadow: 0 0 0 16px rgba(52,211,153,.14), 0 0 60px rgba(52,211,153,.45); }
+      .lockwrap.open .shackle { transform: rotate(-32deg); }
+      .lockwrap.shake .lockring { animation: shake .45s ease; border-color: rgba(251,146,60,.9); color: #fb923c; }
+      @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 45% { transform: translateX(8px); } 70% { transform: translateX(-5px); } 90% { transform: translateX(3px); } }
+      @media (prefers-reduced-motion: reduce) { .lockwrap.shake .lockring { animation: none; } }
+      .lockmsg {
+        margin-top: 14px; display: inline-block;
+        background: rgba(5,12,9,.68); color: #f2f8f4;
+        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255,255,255,.16);
+        padding: 8px 16px; border-radius: 999px; font-size: 15.5px; font-weight: 700; line-height: 1.45;
+      }
+      .seqdots { display: flex; gap: 9px; justify-content: center; margin-top: 12px; }
+      .seqdots span {
+        width: 14px; height: 14px; border-radius: 50%;
+        border: 2px solid rgba(255,255,255,.45); background: rgba(0,0,0,.35);
+        transition: all .25s ease;
+      }
+      .seqdots span.done { background: #34d399; border-color: #34d399; box-shadow: 0 0 12px rgba(52,211,153,.8); }
+
+      .enrollbar {
+        position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+        z-index: 4; width: min(92%, 420px);
+        background: rgba(5,12,9,.7); color: #e8f5ee;
+        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(52,211,153,.45); border-radius: 16px; padding: 12px 16px;
+      }
+      .enrollbar[hidden] { display: none; }
+      .enrollbar .lbl { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+      .meter { height: 10px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
+      .meter > div { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #f5a623, #2fbf8f); transition: width .15s linear; }
+
+      .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px; background: var(--panel); }
+      .btn {
+        appearance: none; border: 1px solid var(--line); background: var(--panel-2);
+        color: var(--ink); font: inherit; font-weight: 600; font-size: 15px;
+        padding: 10px 16px; border-radius: 12px; cursor: pointer;
+        display: inline-flex; align-items: center; gap: 8px;
+        transition: border-color .15s ease, transform .1s ease, filter .15s ease;
+      }
+      .btn:hover { border-color: var(--accent); }
+      .btn:active { transform: scale(.98); }
+      .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); padding: 10px 22px; font-size: 16px; }
+      .btn.primary:hover { filter: brightness(1.07); }
+      .btn svg { width: 17px; height: 17px; flex: none; }
+      .controls .spacer { flex: 1; }
+      .privacy { font-size: 13px; color: var(--muted); }
+
+      .side { display: grid; gap: 16px; }
+      .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+      .card h3 { margin: 0 0 4px; font-size: 16.5px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+      .stepnum {
+        width: 26px; height: 26px; border-radius: 50%; flex: none;
+        display: grid; place-items: center; font-size: 14px; font-weight: 700;
+        background: var(--panel-2); border: 1.5px solid var(--line); color: var(--muted);
+      }
+      .card.active .stepnum, .card.done .stepnum { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .card p.note { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 6px 0 12px; }
+      .card .row { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+      .state { font-size: 14px; font-weight: 700; color: var(--muted); }
+      .state.ok { color: var(--accent); }
+      .state.bad { color: var(--danger); }
+
+      .scorebig { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 6px; }
+      .scorebig .num { font-size: 44px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+      .scorebig .unit { color: var(--muted); font-weight: 600; font-size: 14px; }
+      .scoremeter { height: 12px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; position: relative; }
+      .scoremeter > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--danger), var(--amber), var(--accent)); transition: width .15s linear; }
+      .scoremeter .thresh { position: absolute; top: -2px; bottom: -2px; width: 3px; background: var(--ink); opacity: .65; border-radius: 2px; }
+      .sliderrow { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--muted); }
+      .sliderrow input[type="range"] { flex: 1; accent-color: var(--accent); min-height: 36px; min-width: 80px; }
+      .sliderrow b { color: var(--ink); font-variant-numeric: tabular-nums; min-width: 44px; text-align: right; }
+
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+      .chip {
+        appearance: none; font: inherit; font-size: 14.5px; font-weight: 600;
+        border: 1px solid var(--line); background: var(--panel-2); color: var(--ink);
+        padding: 8px 13px; border-radius: 999px; cursor: pointer;
+      }
+      .chip:hover { border-color: var(--accent); }
+      .seqshow { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-height: 40px; margin: 4px 0 10px; }
+      .seqshow .item {
+        background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+        border: 1px solid var(--accent); color: var(--ink);
+        font-weight: 700; font-size: 14.5px; padding: 7px 13px; border-radius: 999px;
+      }
+      .seqshow .arrow { color: var(--muted); font-weight: 700; }
+      .seqshow .empty { color: var(--muted); font-size: 14px; }
+
+      textarea.code {
+        width: 100%; min-height: 64px; resize: vertical;
+        font-family: ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.5;
+        background: var(--panel-2); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+      }
+      .honest { margin: 6px 0 0; padding-left: 19px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+      .honest b { color: var(--ink); }
+      .attempts { font-size: 13.5px; color: var(--muted); font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="head">
+        <div>
+          <h1>হাতের লক <span class="en">Hand Lock</span></h1>
+          <p class="sub">তোর হাতের মাপ enroll কর, গোপন gesture sequence ঠিক কর — তারপর মাপ আর sequence দুইটাই মিললেই লক খুলবে।</p>
+        </div>
+        <div class="badge">MediaPipe Hands · <b>21 landmarks</b></div>
+      </div>
+
+      <div class="layout">
+        <section class="stage-card" aria-label="ক্যামেরা">
+          <div class="stage mirrored" id="stage">
+            <video id="video" playsinline muted></video>
+            <canvas id="overlay"></canvas>
+            <div class="stage-top">
+              <span class="status"><span class="dot" id="statusDot"></span><span id="statusText">ক্যামেরা বন্ধ</span></span>
+              <span class="fps" id="fpsChip" hidden>0 FPS</span>
+            </div>
+            <div class="placeholder" id="placeholder">
+              <h2 id="placeholderTitle">ক্যামেরা চালু করো</h2>
+              <p id="placeholderText">নিচের বাটনে চাপ দিলে ব্রাউজার ক্যামেরার permission চাইবে। Allow করলেই সরাসরি এখানেই detection চলবে — কোনো file download লাগবে না।</p>
+            </div>
+            <div class="lockwrap" id="lockWrap" hidden>
+              <div class="lockring">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path class="shackle" d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                  <rect x="4.5" y="11" width="15" height="9.5" rx="2.2"/>
+                  <circle cx="12" cy="15.2" r="1.5" fill="currentColor" stroke="none"/>
+                  <path d="M12 16.4v1.6"/>
+                </svg>
+              </div>
+              <div><span class="lockmsg" id="lockMsg">লক করা আছে</span></div>
+              <div class="seqdots" id="seqDots"></div>
+            </div>
+            <div class="enrollbar" id="enrollBar" hidden>
+              <div class="lbl"><span id="enrollLbl">খোলা হাতটা স্থির করে ধরো…</span><span id="enrollPct">0%</span></div>
+              <div class="meter"><div id="enrollFill"></div></div>
+            </div>
+          </div>
+          <div class="controls">
+            <button class="btn primary" id="startBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span id="startLabel">ক্যামেরা চালু করো</span>
+            </button>
+            <button class="btn" id="flipBtn" type="button" disabled>ক্যামেরা বদলাও</button>
+            <span class="spacer"></span>
+            <span class="privacy">ভিডিও এই ডিভাইসেই প্রসেস হয়, কোথাও পাঠানো হয় না।</span>
+          </div>
+        </section>
+
+        <div class="side">
+          <section class="card active" id="cardEnroll" aria-label="ধাপ ১ হাত enroll">
+            <h3><span class="stepnum" id="step1Num">১</span>তোর হাত enroll করো</h3>
+            <p class="note">ক্যামেরা চালু করে <b>খোলা হাত</b> স্থির করে ধরো। আঙুল আর তালুর মাপের ratio কয়েক সেকেন্ডে সেভ হয়ে যাবে — হাত কত দূরে, তাতে মাপ বদলায় না।</p>
+            <div class="row">
+              <button class="btn primary" id="enrollBtn" type="button" disabled>Enroll শুরু করো</button>
+              <span class="state" id="enrollState">এখনো enroll হয়নি</span>
+            </div>
+          </section>
+
+          <section class="card" id="cardSeq" aria-label="ধাপ ২ গোপন sequence">
+            <h3><span class="stepnum">২</span>গোপন gesture sequence</h3>
+            <p class="note">নিচের gesture গুলাতে চাপ দিয়ে ৩–৫টার sequence বানা। লক খুলতে ঠিক এই ক্রমেই, একটা একটা করে একটু ধরে রাখতে হবে।</p>
+            <div class="seqshow" id="seqShow"></div>
+            <div class="chips" id="gestureChips"></div>
+            <div class="row">
+              <button class="btn" id="seqUndo" type="button">শেষটা বাদ দাও</button>
+              <button class="btn" id="seqClear" type="button">সব মুছো</button>
+            </div>
+          </section>
+
+          <section class="card" id="cardLock" aria-label="ধাপ ৩ লক">
+            <h3><span class="stepnum">৩</span>লক চালু করো</h3>
+            <p class="note">Enroll আর sequence তৈরি হইলে লক চালু করো। খুলতে হইলে আগে খোলা হাতে মাপ মেলাতে হবে, তারপর sequence।</p>
+            <div class="row">
+              <button class="btn primary" id="lockBtn" type="button" disabled>লক চালু করো</button>
+              <button class="btn" id="relockBtn" type="button" hidden>আবার লক করো</button>
+              <span class="attempts" id="attempts"></span>
+            </div>
+            <div class="scorebig"><span class="num" id="scoreNum">—</span><span class="unit">হাতের মাপের মিল (similarity)</span></div>
+            <div class="scoremeter"><div id="scoreFill"></div><span class="thresh" id="threshMark"></span></div>
+            <div class="sliderrow">
+              <span>কতটা মিল লাগবে</span>
+              <input type="range" id="threshSlider" min="65" max="95" step="1" value="80" aria-label="মিলের threshold" />
+              <b id="threshVal">80%</b>
+            </div>
+            <p class="note" style="margin-bottom:0">নিজের হাতেই বারবার আটকাইলে threshold কমাও, অন্যের হাতেও খুলে গেলে বাড়াও।</p>
+          </section>
+
+          <section class="card" aria-label="Enroll code">
+            <h3>Enroll code সেভ রাখো</h3>
+            <p class="note">Page বন্ধ করলে enroll মুছে যাবে। এই code-টা কপি করে রেখে দিলে পরে paste করলেই আবার enroll ছাড়াই লক চলবে।</p>
+            <textarea class="code" id="codeBox" placeholder="Enroll হইলে এখানে code আসবে। আগের code থাকলে এখানে paste করো।" spellcheck="false"></textarea>
+            <div class="row" style="margin-top:10px">
+              <button class="btn" id="copyCodeBtn" type="button" disabled>Code কপি করো</button>
+              <button class="btn" id="loadCodeBtn" type="button">Code থেকে লোড করো</button>
+              <span class="state" id="codeState"></span>
+            </div>
+          </section>
+
+          <section class="card" aria-label="সত্যি কথাটা">
+            <h3>সত্যি কথাটা</h3>
+            <ul class="honest">
+              <li>এটা <b>demo lock</b> — fingerprint-এর মতো শক্ত security না।</li>
+              <li>তোর হাতের মাপের কাছাকাছি হাত অন্য কারো হইলে, আর sequence জানলে, সেও খুলতে পারে।</li>
+              <li>তাই sequence-টা গোপন রাখো, আর আসল জরুরি জিনিস এটার উপর ছেড়ে দিও না।</li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+        var $ = function (id) { return document.getElementById(id); };
+        var stage = $("stage"), video = $("video"), canvas = $("overlay");
+        var ctx = canvas.getContext("2d");
+        var startBtn = $("startBtn"), startLabel = $("startLabel"), flipBtn = $("flipBtn");
+        var statusDot = $("statusDot"), statusText = $("statusText"), fpsChip = $("fpsChip");
+        var placeholder = $("placeholder"), placeholderTitle = $("placeholderTitle"), placeholderText = $("placeholderText");
+        var lockWrap = $("lockWrap"), lockMsg = $("lockMsg"), seqDots = $("seqDots");
+        var enrollBar = $("enrollBar"), enrollLbl = $("enrollLbl"), enrollPct = $("enrollPct"), enrollFill = $("enrollFill");
+        var enrollBtn = $("enrollBtn"), enrollState = $("enrollState");
+        var seqShow = $("seqShow"), gestureChips = $("gestureChips");
+        var lockBtn = $("lockBtn"), relockBtn = $("relockBtn"), attemptsEl = $("attempts");
+        var scoreNum = $("scoreNum"), scoreFill = $("scoreFill"), threshMark = $("threshMark");
+        var threshSlider = $("threshSlider"), threshVal = $("threshVal");
+        var codeBox = $("codeBox"), copyCodeBtn = $("copyCodeBtn"), loadCodeBtn = $("loadCodeBtn"), codeState = $("codeState");
+        var cardEnroll = $("cardEnroll"), cardSeq = $("cardSeq"), cardLock = $("cardLock"), step1Num = $("step1Num");
+
+        var CONNECTIONS = [
+          [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
+          [5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],
+          [13,17],[17,18],[18,19],[19,20],[0,17]
+        ];
+        var TIPS = [4, 8, 12, 16, 20];
+        var GESTURES = {
+          open: "খোলা হাত", fist: "মুঠ", pinch: "চিমটি",
+          peace: "দুই আঙুল (V)", point: "এক আঙুল", thumbsup: "বুড়ো আঙুল উপরে"
+        };
+        var ENROLL_SAMPLES = 40;
+        var MATCH_WINDOW_MS = 25000;
+        var HOLD_MS = 550;
+
+        var hands = null, modelState = "idle", modelPromise = null;
+        var stream = null, running = false, starting = false, busy = false;
+        var firstResultSeen = false, sendFailures = 0;
+        var facing = "user", mirrored = true;
+        var smoothed = null;
+        var lastFrameTime = 0, fpsSmooth = 0, lastSeenAt = 0;
+
+        var enrolled = null;
+        var sequence = ["open", "pinch", "fist"];
+        var mode = "idle"; /* idle | enrolling | locked | unlocked */
+        var enrollSamples = [], enrollSides = [], lastSampleAt = 0;
+        var seqIndex = 0, matchedUntil = 0, attempts = 0;
+        var stableGesture = null, stableSince = 0, stableFired = false;
+        var lastScore = null, scoreShownAt = 0;
+        var audioCtx = null;
+
+        function setStatus(text, modeName) {
+          statusText.textContent = text;
+          statusDot.className = "dot" + (modeName ? " " + modeName : "");
+        }
+        function showPlaceholder(title, text, isError, isLoading) {
+          placeholderTitle.textContent = title;
+          placeholderText.textContent = text;
+          placeholderText.className = isError ? "err" : "";
+          placeholder.classList.toggle("loading", !!isLoading);
+          placeholder.hidden = false;
+        }
+        function beep(freq, dur, delay) {
+          try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            var t = audioCtx.currentTime + (delay || 0);
+            var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = "sine"; o.frequency.value = freq;
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(t); o.stop(t + dur + 0.05);
+          } catch (e) { /* sound is a bonus, never a blocker */ }
+        }
+        function buzz(pattern) { if (navigator.vibrate) navigator.vibrate(pattern); }
+
+        function dist(a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); }
+
+        /* Landmark x is normalised by frame width, y by height — undo that
+           so distances are real proportions, not frame-shape artefacts. */
+        function corrected(lm) {
+          var aspect = (video.videoWidth || 4) / (video.videoHeight || 3);
+          return lm.map(function (p) { return { x: p.x * aspect, y: p.y }; });
+        }
+
+        /* Hand-geometry fingerprint: every finger segment, palm width and
+           knuckle spacing, all as ratios of palm length (wrist to middle
+           knuckle). Ratios survive distance changes; raw points do not. */
+        function features(lm) {
+          var ref = Math.max(dist(lm[0], lm[9]), 0.0001);
+          var chains = [[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
+          var f = [];
+          chains.forEach(function (chain) {
+            var total = 0;
+            for (var i = 0; i < 3; i++) {
+              var seg = dist(lm[chain[i]], lm[chain[i + 1]]) / ref;
+              f.push(seg); total += seg;
+            }
+            f.push(total);
+          });
+          [[5,9],[9,13],[13,17],[5,17],[0,5],[0,13],[0,17]].forEach(function (pair) {
+            f.push(dist(lm[pair[0]], lm[pair[1]]) / ref);
+          });
+          return f;
+        }
+
+        function similarity(a, b) {
+          var sum = 0, n = Math.min(a.length, b.length);
+          for (var i = 0; i < n; i++) {
+            var rel = (a[i] - b[i]) / Math.max(b[i], 0.01);
+            sum += rel * rel;
+          }
+          var rms = Math.sqrt(sum / n);
+          return Math.max(0, Math.min(100, 100 - rms * 450));
+        }
+
+        function fingerStates(lm) {
+          var wrist = lm[0];
+          var fingers = [[6,8],[10,12],[14,16],[18,20]].map(function (pair) {
+            return dist(lm[pair[1]], wrist) > dist(lm[pair[0]], wrist) * 1.12;
+          });
+          var thumb = dist(lm[4], lm[17]) > dist(lm[2], lm[17]) * 1.18;
+          return [thumb].concat(fingers);
+        }
+
+        function classify(lm) {
+          var f = fingerStates(lm);
+          var count = f.filter(Boolean).length;
+          var handSize = Math.max(dist(lm[0], lm[9]), 0.0001);
+          var pinchRatio = dist(lm[4], lm[8]) / handSize;
+          var gesture = null;
+          if (pinchRatio < 0.32 && f[2] && f[3] && f[4]) gesture = "pinch";
+          else if (count === 5) gesture = "open";
+          else if (count === 0) gesture = "fist";
+          else if (f[1] && f[2] && !f[3] && !f[4] && !f[0]) gesture = "peace";
+          else if (f[1] && !f[2] && !f[3] && !f[4] && !f[0]) gesture = "point";
+          else if (f[0] && !f[1] && !f[2] && !f[3] && !f[4] && lm[4].y < lm[0].y) gesture = "thumbsup";
+          else if (pinchRatio < 0.32) gesture = "pinch";
+          return { fingers: f, count: count, gesture: gesture };
+        }
+
+        function videoRect() {
+          var cw = stage.clientWidth, ch = stage.clientHeight;
+          var vw = video.videoWidth || 16, vh = video.videoHeight || 9;
+          var scale = Math.min(cw / vw, ch / vh);
+          var w = vw * scale, h = vh * scale;
+          return { x: (cw - w) / 2, y: (ch - h) / 2, w: w, h: h };
+        }
+        function drawHand(lm, rect) {
+          var pts = lm.map(function (p) {
+            var x = mirrored ? p.x : 1 - p.x;
+            return { x: rect.x + x * rect.w, y: rect.y + p.y * rect.h };
+          });
+          ctx.lineCap = "round"; ctx.lineJoin = "round";
+          var matched = mode === "locked" && performance.now() < matchedUntil;
+          var bone = mode === "unlocked" || matched ? "rgba(52,211,153,0.95)" : "rgba(125,211,252,0.92)";
+          [[7, "rgba(6,20,28,0.55)"], [3.2, bone]].forEach(function (pass) {
+            ctx.lineWidth = pass[0]; ctx.strokeStyle = pass[1];
+            ctx.beginPath();
+            CONNECTIONS.forEach(function (c) {
+              ctx.moveTo(pts[c[0]].x, pts[c[0]].y);
+              ctx.lineTo(pts[c[1]].x, pts[c[1]].y);
+            });
+            ctx.stroke();
+          });
+          pts.forEach(function (p, i) {
+            var isTip = TIPS.indexOf(i) !== -1;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, isTip ? 6 : 3.6, 0, Math.PI * 2);
+            ctx.fillStyle = isTip ? "#f5a623" : "#ecfdf5";
+            ctx.fill();
+            ctx.lineWidth = 1.6; ctx.strokeStyle = "rgba(6,20,28,0.8)"; ctx.stroke();
+          });
+        }
+
+        function threshold() { return Number(threshSlider.value); }
+        function refreshThreshold() {
+          threshVal.textContent = threshold() + "%";
+          threshMark.style.left = "calc(" + threshold() + "% - 1px)";
+        }
+        function refreshSeqShow() {
+          seqShow.innerHTML = "";
+          if (!sequence.length) {
+            var e = document.createElement("span");
+            e.className = "empty";
+            e.textContent = "Sequence খালি — নিচে থেকে gesture যোগ করো।";
+            seqShow.appendChild(e);
+          }
+          sequence.forEach(function (g, i) {
+            if (i) {
+              var a = document.createElement("span");
+              a.className = "arrow"; a.textContent = "→";
+              seqShow.appendChild(a);
+            }
+            var item = document.createElement("span");
+            item.className = "item"; item.textContent = GESTURES[g];
+            seqShow.appendChild(item);
+          });
+          refreshDots();
+          refreshButtons();
+        }
+        function refreshDots() {
+          seqDots.innerHTML = "";
+          sequence.forEach(function (_, i) {
+            var d = document.createElement("span");
+            if (mode === "unlocked" || i < seqIndex) d.className = "done";
+            seqDots.appendChild(d);
+          });
+        }
+        function refreshButtons() {
+          enrollBtn.disabled = !running || mode === "enrolling" || mode === "locked";
+          enrollBtn.textContent = enrolled ? "আবার enroll করো" : "Enroll শুরু করো";
+          lockBtn.disabled = !(running && enrolled && sequence.length >= 3) || mode === "locked" || mode === "unlocked";
+          lockBtn.hidden = mode === "unlocked";
+          relockBtn.hidden = mode !== "unlocked";
+          copyCodeBtn.disabled = !enrolled;
+          cardEnroll.classList.toggle("done", !!enrolled);
+          cardEnroll.classList.toggle("active", !enrolled);
+          step1Num.textContent = enrolled ? "✓" : "১";
+          cardSeq.classList.toggle("done", sequence.length >= 3);
+          cardSeq.classList.toggle("active", !!enrolled && sequence.length < 3);
+          cardLock.classList.toggle("active", !!(enrolled && sequence.length >= 3));
+          attemptsEl.textContent = attempts ? "ভুল চেষ্টা: " + attempts : "";
+        }
+        function setLockMsg(text) { lockMsg.textContent = text; }
+        function showScore(score) {
+          lastScore = score; scoreShownAt = performance.now();
+          scoreNum.textContent = Math.round(score) + "%";
+          scoreFill.style.width = Math.round(score) + "%";
+          scoreNum.style.color = score >= threshold() ? "var(--accent)" : "";
+        }
+        function clearScore() {
+          lastScore = null;
+          scoreNum.textContent = "—";
+          scoreFill.style.width = "0%";
+          scoreNum.style.color = "";
+        }
+
+        function encodeEnrolled() {
+          return btoa(JSON.stringify({
+            v: 1, side: enrolled.side,
+            f: enrolled.f.map(function (x) { return Math.round(x * 10000) / 10000; })
+          }));
+        }
+        function finishEnroll() {
+          var n = enrollSamples.length;
+          var avg = enrollSamples[0].map(function (_, i) {
+            var s = 0;
+            enrollSamples.forEach(function (sample) { s += sample[i]; });
+            return s / n;
+          });
+          var lefts = enrollSides.filter(function (s) { return s === "Left"; }).length;
+          enrolled = { f: avg, side: lefts > n / 2 ? "Left" : "Right" };
+          mode = "idle";
+          enrollBar.hidden = true;
+          enrollState.textContent = "Enroll হয়ে গেছে ✓ (" + (enrolled.side === "Right" ? "ডান" : "বাম") + " হাত)";
+          enrollState.className = "state ok";
+          codeBox.value = encodeEnrolled();
+          codeState.textContent = "";
+          beep(880, 0.18); beep(1174, 0.22, 0.14);
+          buzz(60);
+          setStatus("Enroll শেষ — এখন sequence ঠিক করে লক চালু করো", "live");
+          refreshButtons();
+        }
+        function startEnroll() {
+          if (!running) return;
+          mode = "enrolling";
+          enrollSamples = []; enrollSides = []; lastSampleAt = 0;
+          lockWrap.hidden = true;
+          enrollBar.hidden = false;
+          enrollFill.style.width = "0%";
+          enrollPct.textContent = "0%";
+          enrollLbl.textContent = "খোলা হাতটা স্থির করে ধরো…";
+          enrollState.textContent = "Enroll চলতেছে…";
+          enrollState.className = "state";
+          refreshButtons();
+        }
+        function startLock() {
+          if (!enrolled || sequence.length < 3) return;
+          mode = "locked";
+          seqIndex = 0; matchedUntil = 0;
+          stableGesture = null; stableFired = false;
+          lockWrap.hidden = false;
+          lockWrap.className = "lockwrap";
+          setLockMsg("লক করা আছে — আগে খোলা হাত দেখিয়ে মাপ মেলাও");
+          clearScore();
+          refreshDots(); refreshButtons();
+          beep(520, 0.15);
+        }
+        function unlock() {
+          mode = "unlocked";
+          lockWrap.className = "lockwrap open";
+          setLockMsg("খুলে গেছে! মাপও মিলছে, sequence-ও ঠিক।");
+          refreshDots(); refreshButtons();
+          beep(784, 0.16); beep(988, 0.16, 0.13); beep(1319, 0.3, 0.26);
+          buzz([50, 60, 120]);
+        }
+        function wrongGesture() {
+          attempts++;
+          seqIndex = 0;
+          lockWrap.classList.add("shake");
+          setTimeout(function () { lockWrap.classList.remove("shake"); }, 500);
+          setLockMsg("ভুল sequence — আবার প্রথম থেকে করো");
+          refreshDots(); refreshButtons();
+          beep(220, 0.25);
+          buzz(160);
+        }
+        function onStableGesture(gesture, now) {
+          if (mode !== "locked") return;
+          var matched = now < matchedUntil;
+          if (!matched) {
+            if (gesture !== "open") setLockMsg("আগে খোলা হাত দেখিয়ে মাপ মেলাও, তারপর sequence");
+            return;
+          }
+          if (gesture === sequence[seqIndex]) {
+            seqIndex++;
+            refreshDots();
+            if (seqIndex >= sequence.length) { unlock(); return; }
+            setLockMsg("ঠিক আছে — পরেরটা: " + GESTURES[sequence[seqIndex]]);
+            beep(990, 0.1);
+            buzz(35);
+          } else if (gesture === "open") {
+            /* Open palm is how the hand re-verifies itself — never a mistake. */
+            setLockMsg("মাপ মিলছে — এবার: " + GESTURES[sequence[seqIndex]]);
+          } else {
+            wrongGesture();
+          }
+        }
+
+        function onResults(results) {
+          var now = performance.now();
+          if (running && !firstResultSeen) {
+            firstResultSeen = true;
+            placeholder.hidden = true;
+            placeholder.classList.remove("loading");
+          }
+          if (lastFrameTime) {
+            var fps = 1000 / Math.max(now - lastFrameTime, 1);
+            fpsSmooth = fpsSmooth ? fpsSmooth * 0.85 + fps * 0.15 : fps;
+            fpsChip.textContent = Math.round(fpsSmooth) + " FPS";
+          }
+          lastFrameTime = now;
+
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          var cw = stage.clientWidth, ch = stage.clientHeight;
+          if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+            canvas.width = Math.round(cw * dpr);
+            canvas.height = Math.round(ch * dpr);
+          }
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, cw, ch);
+
+          var found = (results.multiHandLandmarks || []).length;
+          if (!found) {
+            smoothed = null;
+            stableGesture = null; stableFired = false;
+            if (running && now - lastSeenAt > 600 && mode !== "locked" && mode !== "unlocked") {
+              setStatus("হাত খুঁজতেছে… ফ্রেমে হাত ধরো", "warn");
+            }
+            if (mode === "enrolling") enrollLbl.textContent = "হাত ধরা পড়তেছে না — ফ্রেমের ভিতরে খোলা হাত ধরো";
+            if (lastScore !== null && now - scoreShownAt > 4000 && mode !== "unlocked") clearScore();
+            return;
+          }
+          lastSeenAt = now;
+
+          var raw = results.multiHandLandmarks[0];
+          if (!smoothed) smoothed = raw.map(function (p) { return { x: p.x, y: p.y }; });
+          else for (var i = 0; i < raw.length; i++) {
+            smoothed[i].x += (raw[i].x - smoothed[i].x) * 0.55;
+            smoothed[i].y += (raw[i].y - smoothed[i].y) * 0.55;
+          }
+          drawHand(smoothed, videoRect());
+
+          var lm = corrected(smoothed);
+          var info = classify(lm);
+          var handed = results.multiHandedness && results.multiHandedness[0];
+          var side = handed ? handed.label : null;
+
+          if (mode === "idle") {
+            setStatus(info.gesture ? "হাত ধরা পড়েছে — " + GESTURES[info.gesture] : "হাত ধরা পড়েছে", "live");
+            if (enrolled && info.gesture === "open") showScore(similarity(features(lm), enrolled.f));
+          }
+
+          if (mode === "enrolling") {
+            if (info.gesture === "open") {
+              enrollLbl.textContent = "ধরে রাখো, মাপ নেওয়া হইতেছে…";
+              if (now - lastSampleAt > 80) {
+                lastSampleAt = now;
+                enrollSamples.push(features(lm));
+                enrollSides.push(side || "Right");
+                var pct = Math.min(100, Math.round(enrollSamples.length / ENROLL_SAMPLES * 100));
+                enrollFill.style.width = pct + "%";
+                enrollPct.textContent = pct + "%";
+                if (enrollSamples.length >= ENROLL_SAMPLES) finishEnroll();
+              }
+            } else {
+              enrollLbl.textContent = "পাঁচ আঙুল খুলে হাতটা সোজা করে ধরো";
+            }
+            return;
+          }
+
+          if (mode === "locked") {
+            var matched = now < matchedUntil;
+            if (info.gesture === "open" && enrolled) {
+              var score = similarity(features(lm), enrolled.f);
+              showScore(score);
+              var sameSide = !side || side === enrolled.side;
+              if (score >= threshold() && sameSide) {
+                if (!matched) {
+                  setLockMsg("মাপ মিলছে (" + Math.round(score) + "%) — এবার sequence: " + GESTURES[sequence[seqIndex]]);
+                  beep(880, 0.12); buzz(40);
+                }
+                matchedUntil = now + MATCH_WINDOW_MS;
+                matched = true;
+              } else if (!matched) {
+                setLockMsg(!sameSide
+                  ? "এটা অন্য হাত — enroll করা " + (enrolled.side === "Right" ? "ডান" : "বাম") + " হাতটা দেখাও"
+                  : "মাপ মিলতেছে না (" + Math.round(score) + "%) — এই হাতটা enroll করা না");
+              }
+            }
+            lockWrap.classList.toggle("matched", matched && mode === "locked");
+            setStatus(matched ? "মাপ মিলছে — sequence করো" : "লক করা — মাপ মেলাও", matched ? "live" : "warn");
+          }
+
+          /* stable-gesture trigger: hold ~0.55s, fires once per hold */
+          if (info.gesture && info.gesture === stableGesture) {
+            if (!stableFired && now - stableSince >= HOLD_MS) {
+              stableFired = true;
+              onStableGesture(info.gesture, now);
+            }
+          } else {
+            stableGesture = info.gesture;
+            stableSince = now;
+            stableFired = false;
+          }
+        }
+
+        var MODEL_BASES = [
+          "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/",
+          "https://unpkg.com/@mediapipe/hands@0.4.1675469240/"
+        ];
+        function loadHandsScript(base) {
+          return new Promise(function (resolve, reject) {
+            var s = document.createElement("script");
+            s.src = base + "hands.js";
+            s.crossOrigin = "anonymous";
+            s.onload = resolve; s.onerror = reject;
+            document.head.appendChild(s);
+          });
+        }
+        function createHands(base) {
+          hands = new Hands({ locateFile: function (file) { return base + file; } });
+          hands.setOptions({
+            selfieMode: true, maxNumHands: 1, modelComplexity: 1,
+            minDetectionConfidence: 0.5, minTrackingConfidence: 0.5
+          });
+          hands.onResults(onResults);
+          return hands;
+        }
+        function ensureModel() {
+          if (modelState === "ready") return Promise.resolve();
+          if (modelPromise) return modelPromise;
+          modelState = "loading";
+          if (!running && !starting) setStatus("Model লোড হইতেছে…", "warn");
+          modelPromise = (async function () {
+            var lastErr = null;
+            for (var i = 0; i < MODEL_BASES.length; i++) {
+              try {
+                if (typeof Hands === "undefined") await loadHandsScript(MODEL_BASES[i]);
+                createHands(MODEL_BASES[i]);
+                await hands.initialize();
+                var blank = document.createElement("canvas");
+                blank.width = 256; blank.height = 256;
+                await hands.send({ image: blank });
+                modelState = "ready"; modelPromise = null;
+                if (!running && !starting) setStatus("Model তৈরি — ক্যামেরা চালু করো", "live");
+                return;
+              } catch (err) { lastErr = err; hands = null; }
+            }
+            modelState = "error"; modelPromise = null;
+            if (!running && !starting) {
+              setStatus("Model লোড হয়নি", "");
+              showPlaceholder("Model লোড হয়নি",
+                "Hand detection-এর model নামানো যায়নি — internet connection চেক করে নিচের বাটনে চাপ দিয়ে আবার চেষ্টা করো।", true);
+            }
+            var e = new Error("model-load-failed");
+            e.modelError = true; e.cause = lastErr;
+            throw e;
+          })();
+          return modelPromise;
+        }
+
+        function loop() {
+          if (!running) return;
+          if (!busy && video.readyState >= 2 && hands) {
+            busy = true;
+            hands.send({ image: video }).then(function () {
+              busy = false; sendFailures = 0;
+              requestAnimationFrame(loop);
+            }, function () {
+              busy = false; sendFailures++;
+              if (sendFailures >= 8 && running) {
+                modelState = "error"; hands = null;
+                stop("Detection বন্ধ হয়ে গেছে",
+                  "Model-টা frame প্রসেস করতে পারতেছে না। নিচের বাটনে চাপ দিলে model আবার লোড করে নতুন করে শুরু হবে।", true);
+                return;
+              }
+              requestAnimationFrame(loop);
+            });
+          } else requestAnimationFrame(loop);
+        }
+
+        function stopStream() {
+          if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+          video.srcObject = null;
+        }
+        function cameraError(err) {
+          running = false; starting = false;
+          stopStream();
+          startBtn.disabled = false;
+          startLabel.textContent = "আবার চেষ্টা করো";
+          flipBtn.disabled = true;
+          fpsChip.hidden = true;
+          setStatus("ক্যামেরা চালু হয়নি", "");
+          var msg = "ক্যামেরা চালু করা যায়নি। আবার চেষ্টা করে দেখো।";
+          if (err && err.name === "NotAllowedError") {
+            msg = "ক্যামেরার permission দেওয়া হয়নি। ব্রাউজারের address bar-এর পাশের icon → Site settings → Camera → Allow করে আবার চেষ্টা করো।";
+          } else if (err && (err.name === "NotFoundError" || err.name === "OverconstrainedError")) {
+            msg = "এই ডিভাইসে ব্যবহারযোগ্য ক্যামেরা পাওয়া যায়নি।";
+          } else if (err && err.name === "NotReadableError") {
+            msg = "ক্যামেরাটা অন্য কোনো app ব্যবহার করতেছে মনে হয়। ওটা বন্ধ করে আবার চেষ্টা করো।";
+          }
+          showPlaceholder("ক্যামেরা চালু হয়নি", msg, true);
+          refreshButtons();
+        }
+        function start() {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            cameraError({ name: "NotFoundError" }); return;
+          }
+          starting = true;
+          startBtn.disabled = true;
+          startLabel.textContent = "চালু হইতেছে…";
+          setStatus("Model তৈরি হইতেছে…", "warn");
+          showPlaceholder("একটু অপেক্ষা করো",
+            "Detection model লোড হইতেছে। প্রথমবার কয়েক সেকেন্ড লাগতে পারে — model তৈরি হইলেই ক্যামেরা খুলবে।", false, true);
+          ensureModel().then(function () {
+            setStatus("ক্যামেরা খুলতেছে…", "warn");
+            showPlaceholder("ক্যামেরার permission দাও",
+              "ব্রাউজার permission চাইলে Allow করো। তারপর হাতটা ফ্রেমের ভিতরে ধরলেই detection শুরু হবে।", false, true);
+            return navigator.mediaDevices.getUserMedia({
+              video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
+              audio: false
+            });
+          }).then(function (s) {
+            stream = s;
+            video.srcObject = s;
+            return video.play();
+          }).then(function () {
+            running = true; starting = false;
+            firstResultSeen = false; sendFailures = 0;
+            lastSeenAt = performance.now();
+            showPlaceholder("ক্যামেরা চালু হইছে",
+              "এখন হাতটা ফ্রেমের ভিতরে ধরো — প্রথম detection-এ এক-দুই সেকেন্ড লাগতে পারে।", false, true);
+            startBtn.disabled = false;
+            startLabel.textContent = "ক্যামেরা বন্ধ করো";
+            flipBtn.disabled = false;
+            fpsChip.textContent = "… FPS";
+            fpsChip.hidden = false;
+            setStatus("হাত খুঁজতেছে… ফ্রেমে হাত ধরো", "warn");
+            refreshButtons();
+            loop();
+          }).catch(function (err) {
+            if (err && err.modelError) {
+              starting = false;
+              startBtn.disabled = false;
+              startLabel.textContent = "আবার চেষ্টা করো";
+              flipBtn.disabled = true;
+              fpsChip.hidden = true;
+              setStatus("Model লোড হয়নি", "");
+              showPlaceholder("Model লোড হয়নি",
+                "Hand detection-এর model নামানো যায়নি — internet connection চেক করে আবার চেষ্টা করো।", true);
+              refreshButtons();
+            } else cameraError(err);
+          });
+        }
+        function stop(title, text, isError) {
+          running = false; starting = false;
+          stopStream();
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          smoothed = null;
+          if (mode === "enrolling") { mode = "idle"; enrollBar.hidden = true; }
+          if (mode === "locked" || mode === "unlocked") { mode = "idle"; lockWrap.hidden = true; }
+          fpsChip.hidden = true;
+          flipBtn.disabled = true;
+          startBtn.disabled = false;
+          startLabel.textContent = isError ? "আবার চেষ্টা করো" : "ক্যামেরা চালু করো";
+          setStatus(isError ? "Detection বন্ধ" : "ক্যামেরা বন্ধ", "");
+          clearScore();
+          showPlaceholder(title || "ক্যামেরা বন্ধ",
+            text || "আবার চালু করতে চাইলে নিচের বাটনে চাপ দাও। Enroll করা থাকলে সেটা থেকে যাবে।", !!isError);
+          refreshButtons();
+        }
+
+        Object.keys(GESTURES).forEach(function (key) {
+          var chip = document.createElement("button");
+          chip.type = "button"; chip.className = "chip";
+          chip.textContent = "+ " + GESTURES[key];
+          chip.addEventListener("click", function () {
+            if (sequence.length >= 5) return;
+            if (sequence[sequence.length - 1] === key) return;
+            sequence.push(key);
+            refreshSeqShow();
+          });
+          gestureChips.appendChild(chip);
+        });
+        $("seqUndo").addEventListener("click", function () { sequence.pop(); refreshSeqShow(); });
+        $("seqClear").addEventListener("click", function () { sequence = []; refreshSeqShow(); });
+        threshSlider.addEventListener("input", refreshThreshold);
+        enrollBtn.addEventListener("click", startEnroll);
+        lockBtn.addEventListener("click", startLock);
+        relockBtn.addEventListener("click", startLock);
+        startBtn.addEventListener("click", function () { if (running) stop(); else start(); });
+        flipBtn.addEventListener("click", function () {
+          facing = facing === "user" ? "environment" : "user";
+          mirrored = facing === "user";
+          stage.classList.toggle("mirrored", mirrored);
+          if (running) { stopStream(); running = false; start(); }
+        });
+
+        copyCodeBtn.addEventListener("click", function () {
+          if (!enrolled) return;
+          codeBox.value = encodeEnrolled();
+          codeBox.select();
+          var done = function () { codeState.textContent = "কপি হয়ে গেছে ✓"; codeState.className = "state ok"; };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(codeBox.value).then(done, function () {
+              document.execCommand("copy"); done();
+            });
+          } else { document.execCommand("copy"); done(); }
+        });
+        loadCodeBtn.addEventListener("click", function () {
+          try {
+            var data = JSON.parse(atob(codeBox.value.trim()));
+            if (!data || !Array.isArray(data.f) || data.f.length < 10) throw new Error("bad");
+            enrolled = { f: data.f.map(Number), side: data.side === "Left" ? "Left" : "Right" };
+            enrollState.textContent = "Code থেকে enroll লোড হইছে ✓ (" + (enrolled.side === "Right" ? "ডান" : "বাম") + " হাত)";
+            enrollState.className = "state ok";
+            codeState.textContent = "লোড হয়ে গেছে ✓";
+            codeState.className = "state ok";
+            refreshButtons();
+          } catch (e) {
+            codeState.textContent = "Code-টা ঠিক নাই — পুরাটা paste করছো তো?";
+            codeState.className = "state bad";
+          }
+        });
+
+        refreshThreshold();
+        refreshSeqShow();
+        refreshButtons();
+        ensureModel().catch(function () { /* status + placeholder already explain */ });
+      })();
+    </script>
+  </body>
+</html>
