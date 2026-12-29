@@ -4,13 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hand Lock</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { background:#000; color:#00ff66; font-family:'Courier New',monospace; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px; overflow:hidden; }
+  body { background:#000; color:#00ff66; font-family:'JetBrains Mono','Courier New',monospace; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px; overflow:hidden; }
   #matrix { position:fixed; inset:0; z-index:0; opacity:0.35; }
   .box { position:relative; background:#020a04; z-index:1; width:min(92vw,760px); aspect-ratio:16/10; background:#020a04; border:2px solid transparent; background-clip:padding-box; outline:2px solid rgba(0,255,170,.75); border-radius:14px; overflow:hidden; box-shadow:0 0 28px rgba(0,255,102,.45), inset 0 0 40px rgba(0,255,102,.12); }
   .box.denied { border-color:#ff2244; box-shadow:0 0 28px rgba(255,34,68,.6); }
-  video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); filter:saturate(1.05) contrast(1.08); }
+  video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); filter:grayscale(1) contrast(1.18) brightness(0.95); }
   .scan { position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 2px, transparent 2px 4px), radial-gradient(ellipse at center, transparent 52%, rgba(0,20,10,.55) 100%), linear-gradient(180deg, rgba(0,255,170,.14), transparent 30%, transparent 70%, rgba(0,80,50,.28)); }
   .scanline { position:absolute; left:0; right:0; height:90px; pointer-events:none; background:linear-gradient(180deg, transparent, rgba(0,255,170,.13), rgba(0,255,170,.28), transparent); animation:sweep 4.5s ease-in-out infinite alternate; }
   @keyframes sweep { from{top:-90px} to{top:100%} }
@@ -23,7 +24,15 @@
   .title { font-size:clamp(28px,6vw,52px); font-weight:bold; letter-spacing:3px; text-transform:uppercase; color:#00ff66; text-shadow:0 0 14px rgba(0,255,102,.7); }
   .title.red { color:#ff2244; text-shadow:0 0 12px rgba(255,34,68,.8); }
   .sub { font-size:clamp(14px,2.6vw,20px); letter-spacing:2px; text-transform:uppercase; }
-  .dots { font-size:30px; letter-spacing:14px; }
+  .dots { display:flex; gap:10px; }
+  .seg { width:52px; height:12px; border:1px solid #00ff66; border-radius:3px; background:rgba(0,255,102,.08); }
+  .seg.on { background:#00ff66; box-shadow:0 0 16px rgba(0,255,102,.9); }
+  .hud { position:absolute; top:12px; left:16px; z-index:2; font-size:13px; letter-spacing:2px; text-shadow:0 0 8px rgba(0,255,102,.8); }
+  .glitch { animation:glitch .35s steps(2) infinite; }
+  @keyframes glitch { 0%{transform:translate(0)} 25%{transform:translate(-3px,1px) skewX(-4deg)} 50%{transform:translate(3px,-1px)} 75%{transform:translate(-2px,-2px) skewX(3deg)} 100%{transform:translate(0)} }
+  .center { animation:flicker 4s infinite; }
+  @keyframes flicker { 0%,100%{opacity:1} 97%{opacity:1} 98%{opacity:.86} 99%{opacity:1} }
+  .boot { text-align:left; font-size:clamp(14px,2.4vw,19px); line-height:1.9; letter-spacing:1px; min-height:120px; }
   button { background:#001a0a; color:#00ff66; border:2px solid transparent; background-clip:padding-box; outline:2px solid rgba(0,255,170,.75); border-radius:8px; padding:12px 28px; font-family:inherit; font-size:18px; letter-spacing:2px; text-transform:uppercase; cursor:pointer; box-shadow:0 0 16px rgba(0,255,102,.4); }
   button:hover { background:#00ff66; color:#000; }
   .btnrow { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
@@ -36,6 +45,7 @@
 <div class="box" id="box">
   <video id="cam" autoplay playsinline muted></video>
   <div class="scan"></div><div class="scanline"></div><div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-bl"></div><div class="corner c-br"></div>
+  <div class="hud" id="hud">[SECURE] --:--:--</div>
   <div class="pill" id="fps">FPS: 0</div>
   <div class="pill" id="status">NO HAND</div>
   <div class="center" id="overlay"></div>
@@ -54,9 +64,15 @@ const sDigit=()=>beep(1046,.09);
 const sDenied=()=>{beep(196,.3,'sawtooth');beep(147,.35,'sawtooth',.15);};
 const sSuccess=()=>{[523,659,784,1046].forEach((f,i)=>beep(f,.18,'square',i*.13));};
 function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.rate=0.95;u.pitch=0.7;speechSynthesis.speak(u);}catch(e){}}
-function dots(n,total=4){return '●'.repeat(n)+'○'.repeat(Math.max(0,total-n));}
+function dots(n,total=4){let h='';for(let i=0;i<total;i++)h+='<div class="seg'+(i<n?' on':'')+'"></div>';return h;}
 function show(html){overlay.innerHTML=html;}
-function screenLocked(){mode='locked';progress=0;attempts=0;show(`<div class="title">System Locked</div><div class="sub">Press start to begin_</div><button id="startBtn">Start Camera</button>`);document.getElementById('startBtn').onclick=()=>startCamera('password');}
+function screenLocked(){mode='locked';progress=0;attempts=0;
+  const lines=['> BOOTING HAND LOCK v2.0','> CAMERA MODULE .... OK','> HAND TRACKING .... OK','> SYSTEM ONLINE_'];
+  show('<div class="boot" id="boot"></div>');
+  let li=0;const iv=setInterval(()=>{const el=document.getElementById('boot');if(!el){clearInterval(iv);return;}
+    if(li<lines.length){el.innerHTML+=lines[li]+'<br>';li++;beep(880,.05);}
+    else{clearInterval(iv);show(`<div class="title">System Locked</div><div class="sub">Press start to begin_</div><button id="startBtn">Start Camera</button>`);document.getElementById('startBtn').onclick=()=>startCamera('password');}
+  },420);}
 function screenPassword(sub=''){show(`<div class="title">Give Your Password</div><div class="dots">${dots(progress)}</div><div class="sub">${sub||'Show your fingers_'}</div>`);}
 function screenSetPw(){show(`<div class="title">New Password</div><div class="dots">${dots(newPw.length)}</div><div class="sub">Show 4 digits_</div>`);}
 function screenHome(){mode='home';show(`<div class="title">Hi MJ Joy</div><div class="sub">Welcome back_</div><div class="btnrow"><button id="chgBtn">Change Password</button><button id="outBtn">Logout</button></div>`);
@@ -115,17 +131,18 @@ function onResults(res){
     progress=(count===password[0])?1:0;
     if(attempts>=3){
       lockUntil=Date.now()+30000;attempts=0;progress=0;
-      show(`<div class="title red">System Locked</div><div class="sub" id="cd">Too many attempts. Wait 30s_</div>`);
+      show(`<div class="title red glitch">System Locked</div><div class="sub" id="cd">Too many attempts. Wait 30s_</div>`);
       const iv=setInterval(()=>{const left=Math.ceil((lockUntil-Date.now())/1000);const el=document.getElementById('cd');
         if(left<=0){clearInterval(iv);box.classList.remove('denied');lastDigitAt=Date.now();screenPassword();}
         else if(el)el.textContent='Too many attempts. Wait '+left+'s_';},500);
     }else{
-      show(`<div class="title red">Access Denied</div><div class="sub">Wrong password. Attempt ${attempts} of 3_</div>`);
+      show(`<div class="title red glitch">Access Denied</div><div class="sub">Wrong password. Attempt ${attempts} of 3_</div>`);
       setTimeout(()=>{box.classList.remove('denied');if(mode==='password')screenPassword();},1400);
     }
   }
 }
 setInterval(()=>{if(mode==='password'&&progress>0&&Date.now()-lastDigitAt>8000&&Date.now()>=lockUntil){progress=0;screenPassword('Timed out. Start again_');}},1000);
+setInterval(()=>{const d=new Date();document.getElementById('hud').textContent='[SECURE] '+d.toTimeString().slice(0,8);},1000);
 screenLocked();
 </script>
 </body>
