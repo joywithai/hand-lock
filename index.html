@@ -8,19 +8,26 @@
   * { margin:0; padding:0; box-sizing:border-box; }
   body { background:#000; color:#00ff66; font-family:'Courier New',monospace; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px; overflow:hidden; }
   #matrix { position:fixed; inset:0; z-index:0; opacity:0.35; }
-  .box { position:relative; z-index:1; width:min(92vw,760px); aspect-ratio:16/10; background:#020a04; border:2px solid #00ff66; border-radius:14px; overflow:hidden; box-shadow:0 0 28px rgba(0,255,102,.45), inset 0 0 40px rgba(0,255,102,.12); }
+  .box { position:relative; background:linear-gradient(160deg,#02140a,#000 55%,#031a10); z-index:1; width:min(92vw,760px); aspect-ratio:16/10; background:#020a04; border:2px solid transparent; background-clip:padding-box; outline:2px solid rgba(0,255,170,.75); border-radius:14px; overflow:hidden; box-shadow:0 0 28px rgba(0,255,102,.45), inset 0 0 40px rgba(0,255,102,.12); }
   .box.denied { border-color:#ff2244; box-shadow:0 0 28px rgba(255,34,68,.6); }
   video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); filter:saturate(1.05) contrast(1.08); }
-  .scan { position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 2px, transparent 2px 4px); }
+  .scan { position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 2px, transparent 2px 4px), radial-gradient(ellipse at center, transparent 52%, rgba(0,20,10,.55) 100%), linear-gradient(180deg, rgba(0,255,170,.14), transparent 30%, transparent 70%, rgba(0,80,50,.28)); }
+  .scanline { position:absolute; left:0; right:0; height:90px; pointer-events:none; background:linear-gradient(180deg, transparent, rgba(0,255,170,.13), rgba(0,255,170,.28), transparent); animation:sweep 4.5s ease-in-out infinite alternate; }
+  @keyframes sweep { from{top:-90px} to{top:100%} }
+  .corner { position:absolute; width:34px; height:34px; border-color:#00ffaa; border-style:solid; pointer-events:none; filter:drop-shadow(0 0 6px rgba(0,255,170,.8)); }
+  .c-tl{top:10px;left:10px;border-width:3px 0 0 3px;border-radius:10px 0 0 0}
+  .c-tr{top:10px;right:10px;border-width:3px 3px 0 0;border-radius:0 10px 0 0}
+  .c-bl{bottom:10px;left:10px;border-width:0 0 3px 3px;border-radius:0 0 0 10px}
+  .c-br{bottom:10px;right:10px;border-width:0 3px 3px 0;border-radius:0 0 10px 0}
   .center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center; padding:20px; text-shadow:0 0 12px rgba(0,255,102,.8); }
-  .title { font-size:clamp(28px,6vw,52px); font-weight:bold; letter-spacing:3px; text-transform:uppercase; }
+  .title { font-size:clamp(28px,6vw,52px); font-weight:bold; letter-spacing:3px; text-transform:uppercase; background:linear-gradient(90deg,#00ff66,#7dffce,#00e5ff); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 14px rgba(0,255,170,.55)); }
   .title.red { color:#ff2244; text-shadow:0 0 12px rgba(255,34,68,.8); }
   .sub { font-size:clamp(14px,2.6vw,20px); letter-spacing:2px; text-transform:uppercase; }
   .dots { font-size:30px; letter-spacing:14px; }
-  button { background:#001a0a; color:#00ff66; border:2px solid #00ff66; border-radius:8px; padding:12px 28px; font-family:inherit; font-size:18px; letter-spacing:2px; text-transform:uppercase; cursor:pointer; box-shadow:0 0 16px rgba(0,255,102,.4); }
+  button { background:#001a0a; color:#00ff66; border:2px solid transparent; background-clip:padding-box; outline:2px solid rgba(0,255,170,.75); border-radius:8px; padding:12px 28px; font-family:inherit; font-size:18px; letter-spacing:2px; text-transform:uppercase; cursor:pointer; box-shadow:0 0 16px rgba(0,255,102,.4); }
   button:hover { background:#00ff66; color:#000; }
   .btnrow { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
-  .pill { position:absolute; z-index:2; background:rgba(0,10,4,.75); border:1px solid #00ff66; border-radius:999px; padding:5px 14px; font-size:14px; letter-spacing:1px; display:none; }
+  .pill { position:absolute; z-index:2; background:linear-gradient(135deg,rgba(0,40,24,.85),rgba(0,10,16,.85)); backdrop-filter:blur(4px); border:1px solid #00ff66; border-radius:999px; padding:5px 14px; font-size:14px; letter-spacing:1px; display:none; }
   #fps { top:12px; right:12px; }
   #status { bottom:12px; left:12px; }
 </style>
@@ -29,7 +36,7 @@
 <canvas id="matrix"></canvas>
 <div class="box" id="box">
   <video id="cam" autoplay playsinline muted></video>
-  <div class="scan"></div>
+  <div class="scan"></div><div class="scanline"></div><div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-bl"></div><div class="corner c-br"></div>
   <div class="pill" id="fps">FPS: 0</div>
   <div class="pill" id="status">NO HAND</div>
   <div class="center" id="overlay"></div>
@@ -40,7 +47,7 @@
 const mc=document.getElementById('matrix'),mx=mc.getContext('2d');
 let cols,drops;function msize(){mc.width=innerWidth;mc.height=innerHeight;cols=Math.floor(mc.width/18);drops=Array(cols).fill(0).map(()=>Math.random()*40);}msize();addEventListener('resize',msize);
 setInterval(()=>{mx.fillStyle='rgba(0,0,0,0.08)';mx.fillRect(0,0,mc.width,mc.height);mx.fillStyle='#00ff66';mx.font='16px monospace';
-for(let i=0;i<cols;i++){const ch='01アイウエオカキクケコサシスセソ'[Math.floor(Math.random()*24)];mx.fillText(ch,i*18,drops[i]*18);if(drops[i]*18>mc.height&&Math.random()>0.976)drops[i]=0;drops[i]++;}},50);
+for(let i=0;i<cols;i++){const chars='01アイウエオカキクケコサシスセソ';const ch=chars[Math.floor(Math.random()*chars.length)];mx.fillText(ch,i*18,drops[i]*18);if(drops[i]*18>mc.height&&Math.random()>0.976)drops[i]=0;drops[i]++;}},50);
 
 const overlay=document.getElementById('overlay'),box=document.getElementById('box'),video=document.getElementById('cam');
 const fpsEl=document.getElementById('fps'),statusEl=document.getElementById('status');
@@ -82,7 +89,7 @@ function countFingers(lm){
   let c=0;const tips=[8,12,16,20],pips=[6,10,14,18];
   for(let i=0;i<4;i++)if(lm[tips[i]].y<lm[pips[i]].y)c++;
   const palm=dist(lm[0],lm[9]);
-  if(palm>0&&dist(lm[4],lm[17])/palm>0.85&&dist(lm[4],lm[5])/palm>0.5)c++; // thumb
+  if(palm>0&&dist(lm[4],lm[17])/palm>0.70&&dist(lm[4],lm[5])/palm>0.5)c++; // thumb
   return c;
 }
 function onResults(res){
