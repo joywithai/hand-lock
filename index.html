@@ -68,6 +68,18 @@
     border-radius: 999px;
     cursor: pointer;
   }
+  .fps {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 999px;
+    display: none;
+  }
   button:hover { background: #388bfd; }
   button:disabled { background: #33404d; cursor: default; }
 </style>
@@ -78,6 +90,7 @@
     <canvas id="overlay"></canvas>
     <div class="placeholder" id="placeholder">Camera is off</div>
     <div class="status" id="status">Loading hand tracking...</div>
+    <div class="fps" id="fps">FPS: 0</div>
   </div>
   <button id="startBtn">Start Camera</button>
 
@@ -89,6 +102,9 @@
   const placeholder = document.getElementById('placeholder');
   const statusEl = document.getElementById('status');
   const startBtn = document.getElementById('startBtn');
+  const fpsEl = document.getElementById('fps');
+  let frameCount = 0;
+  let fpsLastTime = performance.now();
 
   const CONNECTIONS = [
     [0,1],[1,2],[2,3],[3,4],
@@ -108,6 +124,13 @@
   }
 
   function draw(results) {
+    frameCount++;
+    const now = performance.now();
+    if (now - fpsLastTime >= 500) {
+      fpsEl.textContent = 'FPS: ' + Math.round(frameCount * 1000 / (now - fpsLastTime));
+      frameCount = 0;
+      fpsLastTime = now;
+    }
     canvas.width = video.videoWidth || 960;
     canvas.height = video.videoHeight || 540;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -167,6 +190,7 @@
       await video.play();
       placeholder.style.display = 'none';
       startBtn.style.display = 'none';
+      fpsEl.style.display = 'block';
       setStatus('Show your hand to the camera');
       running = true;
       loop();
