@@ -225,22 +225,6 @@
     if (!unlocked && performance.now() - lastDigitTime > 1200) {
       setStatus('Fingers: ' + fingers);
     }
-    for (const lm of list) {
-      ctx.strokeStyle = '#2ee66b';
-      ctx.lineWidth = 3;
-      for (const [a, b] of CONNECTIONS) {
-        ctx.beginPath();
-        ctx.moveTo(lm[a].x * canvas.width, lm[a].y * canvas.height);
-        ctx.lineTo(lm[b].x * canvas.width, lm[b].y * canvas.height);
-        ctx.stroke();
-      }
-      ctx.fillStyle = '#ff4757';
-      for (const p of lm) {
-        ctx.beginPath();
-        ctx.arc(p.x * canvas.width, p.y * canvas.height, 4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
   }
 
   async function loop() {
