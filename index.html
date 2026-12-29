@@ -82,7 +82,7 @@ function countFingers(lm){
   let c=0;const tips=[8,12,16,20],pips=[6,10,14,18];
   for(let i=0;i<4;i++)if(lm[tips[i]].y<lm[pips[i]].y)c++;
   const palm=dist(lm[0],lm[9]);
-  if(palm>0&&dist(lm[4],lm[17])/palm>1.0)c++; // thumb
+  if(palm>0&&dist(lm[4],lm[17])/palm>0.85&&dist(lm[4],lm[5])/palm>0.5)c++; // thumb
   return c;
 }
 function onResults(res){
