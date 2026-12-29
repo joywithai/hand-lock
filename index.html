@@ -7,9 +7,9 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { background:radial-gradient(ellipse at center, rgba(0,90,45,.35) 0%, rgba(0,50,28,.18) 45%, #000 80%); color:#00ff66; font-family:'JetBrains Mono','Courier New',monospace; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:16px; overflow:hidden; }
+  body { background:#000; color:#00ff66; font-family:'JetBrains Mono','Courier New',monospace; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:16px; overflow:hidden; }
   #matrix { position:fixed; inset:0; z-index:0; opacity:0.35; }
-  .box { position:relative; background:#020a04; z-index:1; width:min(92vw,760px); aspect-ratio:16/10; background:#020a04; border:none; border-radius:14px; overflow:hidden; box-shadow:0 0 24px rgba(0,255,102,.28), 0 0 70px rgba(0,255,102,.16), 0 0 160px rgba(0,255,102,.09), inset 0 0 40px rgba(0,255,102,.10); animation:glowpulse 3.6s ease-in-out infinite alternate; }
+  .box { position:relative; background:#020a04; z-index:1; width:min(92vw,760px); aspect-ratio:16/10; background:#020a04; border:none; border-radius:14px; overflow:hidden; box-shadow:none; }
   @keyframes glowpulse { from{box-shadow:0 0 18px rgba(0,255,102,.22),0 0 55px rgba(0,255,102,.12),0 0 130px rgba(0,255,102,.07),inset 0 0 40px rgba(0,255,102,.10)} to{box-shadow:0 0 30px rgba(0,255,102,.34),0 0 90px rgba(0,255,102,.20),0 0 210px rgba(0,255,102,.11),inset 0 0 40px rgba(0,255,102,.10)} }
   .box.denied { border-color:#ff2244; box-shadow:0 0 28px rgba(255,34,68,.6); }
   video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); filter:saturate(1.3) contrast(1.12) brightness(1.03); }
