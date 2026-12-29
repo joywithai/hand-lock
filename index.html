@@ -44,7 +44,16 @@
     height: 100%;
     object-fit: cover;
     transform: scaleX(-1);
-    filter: saturate(0.7) contrast(1.1);
+    filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(2.2) contrast(1.15) brightness(0.95);
+  }
+  .gradient {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.75) 100%),
+      linear-gradient(180deg, rgba(0,255,102,0.18), transparent 35%, transparent 65%, rgba(0,60,25,0.45));
+    mix-blend-mode: screen;
   }
   .big-text {
     position: absolute;
@@ -110,6 +119,7 @@
 <body>
   <div class="camera-box" id="box">
     <video id="video" playsinline muted></video>
+    <div class="gradient"></div>
     <div class="big-text" id="overlay">
       <div class="main" id="mainText">System Locked</div>
       <div class="dots" id="dots"></div>
