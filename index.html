@@ -91,7 +91,7 @@ function onResults(res){
   if(Date.now()<lockUntil)return;
   const lm=res.multiHandLandmarks&&res.multiHandLandmarks[0];
   const count=lm?countFingers(lm):0;
-  statusEl.textContent=lm?('FINGERS: '+count):'NO HAND';
+  statusEl.textContent=lm?('FINGERS: '+count+'  THUMB: '+(dist(lm[4],lm[17])/dist(lm[0],lm[9])).toFixed(2)):'NO HAND';
   if(count!==lastCount){lastCount=count;stableSince=Date.now();return;}
   if(count===0||Date.now()-stableSince<600)return;
   stableSince=Date.now()+100000; // consume until count changes
