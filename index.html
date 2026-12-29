@@ -3,315 +3,128 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SYSTEM LOCKED</title>
+<title>Hand Lock</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 18px;
-    background: #010402;
-    color: #00ff66;
-    font-family: "Courier New", ui-monospace, monospace;
-    padding: 16px;
-    overflow-x: hidden;
-  }
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    background: repeating-linear-gradient(0deg, rgba(0,255,102,0.04) 0 1px, transparent 1px 3px);
-  }
-  .camera-box {
-    position: relative;
-    width: min(960px, 100%);
-    aspect-ratio: 16 / 9;
-    background: #021207;
-    border: 1px solid #00ff66;
-    border-radius: 8px;
-    overflow: hidden;
-    box-shadow: 0 0 24px rgba(0,255,102,0.35), inset 0 0 40px rgba(0,255,102,0.12);
-  }
-  .camera-box.denied { border-color: #ff2244; box-shadow: 0 0 28px rgba(255,34,68,0.6); }
-  .camera-box video {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transform: scaleX(-1);
-    filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(2.2) contrast(1.15) brightness(0.95);
-  }
-  .gradient {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-      radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.75) 100%),
-      linear-gradient(180deg, rgba(0,255,102,0.18), transparent 35%, transparent 65%, rgba(0,60,25,0.45));
-    mix-blend-mode: screen;
-  }
-  .big-text {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    text-align: center;
-    padding: 16px;
-    background: rgba(1, 8, 3, 0.55);
-    text-shadow: 0 0 12px rgba(0,255,102,0.9);
-  }
-  .big-text .main {
-    font-size: clamp(28px, 6vw, 58px);
-    font-weight: 700;
-    letter-spacing: 4px;
-    text-transform: uppercase;
-  }
-  .big-text .sub {
-    font-size: clamp(14px, 2.4vw, 20px);
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    opacity: 0.9;
-  }
-  .big-text.denied { color: #ff2244; text-shadow: 0 0 12px rgba(255,34,68,0.9); }
-  .dots { font-size: clamp(22px, 4vw, 34px); letter-spacing: 12px; }
-  .fps, .status {
-    position: absolute;
-    background: rgba(0, 0, 0, 0.65);
-    border: 1px solid rgba(0,255,102,0.6);
-    color: #00ff66;
-    font-size: 13px;
-    font-weight: 700;
-    padding: 5px 10px;
-    border-radius: 4px;
-    display: none;
-    letter-spacing: 1px;
-  }
-  .fps { top: 12px; right: 12px; }
-  .status { left: 12px; bottom: 12px; }
-  button {
-    background: transparent;
-    color: #00ff66;
-    border: 1px solid #00ff66;
-    font-family: inherit;
-    font-size: 16px;
-    font-weight: 700;
-    letter-spacing: 3px;
-    text-transform: uppercase;
-    padding: 13px 34px;
-    border-radius: 4px;
-    cursor: pointer;
-    box-shadow: 0 0 14px rgba(0,255,102,0.35);
-  }
-  button:hover { background: rgba(0,255,102,0.15); }
-  button:disabled { opacity: 0.4; cursor: default; }
-  .blink { animation: blink 1s steps(2) infinite; }
-  @keyframes blink { 50% { opacity: 0; } }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#000; color:#00ff66; font-family:'Courier New',monospace; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px; overflow:hidden; }
+  #matrix { position:fixed; inset:0; z-index:0; opacity:0.35; }
+  .box { position:relative; z-index:1; width:min(92vw,760px); aspect-ratio:16/10; background:#020a04; border:2px solid #00ff66; border-radius:14px; overflow:hidden; box-shadow:0 0 28px rgba(0,255,102,.45), inset 0 0 40px rgba(0,255,102,.12); }
+  .box.denied { border-color:#ff2244; box-shadow:0 0 28px rgba(255,34,68,.6); }
+  video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); filter:saturate(1.05) contrast(1.08); }
+  .scan { position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 2px, transparent 2px 4px); }
+  .center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center; padding:20px; text-shadow:0 0 12px rgba(0,255,102,.8); }
+  .title { font-size:clamp(28px,6vw,52px); font-weight:bold; letter-spacing:3px; text-transform:uppercase; }
+  .title.red { color:#ff2244; text-shadow:0 0 12px rgba(255,34,68,.8); }
+  .sub { font-size:clamp(14px,2.6vw,20px); letter-spacing:2px; text-transform:uppercase; }
+  .dots { font-size:30px; letter-spacing:14px; }
+  button { background:#001a0a; color:#00ff66; border:2px solid #00ff66; border-radius:8px; padding:12px 28px; font-family:inherit; font-size:18px; letter-spacing:2px; text-transform:uppercase; cursor:pointer; box-shadow:0 0 16px rgba(0,255,102,.4); }
+  button:hover { background:#00ff66; color:#000; }
+  .btnrow { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
+  .pill { position:absolute; z-index:2; background:rgba(0,10,4,.75); border:1px solid #00ff66; border-radius:999px; padding:5px 14px; font-size:14px; letter-spacing:1px; display:none; }
+  #fps { top:12px; right:12px; }
+  #status { bottom:12px; left:12px; }
 </style>
 </head>
 <body>
-  <div class="camera-box" id="box">
-    <video id="video" playsinline muted></video>
-    <div class="gradient"></div>
-    <div class="big-text" id="overlay">
-      <div class="main" id="mainText">System Locked</div>
-      <div class="dots" id="dots"></div>
-      <div class="sub" id="subText">Press start to begin<span class="blink">_</span></div>
-    </div>
-    <div class="fps" id="fps">FPS: 0</div>
-    <div class="status" id="status"></div>
-  </div>
-  <button id="startBtn">Start Camera</button>
-
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"></script>
+<canvas id="matrix"></canvas>
+<div class="box" id="box">
+  <video id="cam" autoplay playsinline muted></video>
+  <div class="scan"></div>
+  <div class="pill" id="fps">FPS: 0</div>
+  <div class="pill" id="status">NO HAND</div>
+  <div class="center" id="overlay"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script>
-  const video = document.getElementById('video');
-  const box = document.getElementById('box');
-  const overlay = document.getElementById('overlay');
-  const mainText = document.getElementById('mainText');
-  const subText = document.getElementById('subText');
-  const dotsEl = document.getElementById('dots');
-  const statusEl = document.getElementById('status');
-  const startBtn = document.getElementById('startBtn');
-  const fpsEl = document.getElementById('fps');
+// matrix rain
+const mc=document.getElementById('matrix'),mx=mc.getContext('2d');
+let cols,drops;function msize(){mc.width=innerWidth;mc.height=innerHeight;cols=Math.floor(mc.width/18);drops=Array(cols).fill(0).map(()=>Math.random()*40);}msize();addEventListener('resize',msize);
+setInterval(()=>{mx.fillStyle='rgba(0,0,0,0.08)';mx.fillRect(0,0,mc.width,mc.height);mx.fillStyle='#00ff66';mx.font='16px monospace';
+for(let i=0;i<cols;i++){const ch='01アイウエオカキクケコサシスセソ'[Math.floor(Math.random()*24)];mx.fillText(ch,i*18,drops[i]*18);if(drops[i]*18>mc.height&&Math.random()>0.976)drops[i]=0;drops[i]++;}},50);
 
-  const CODE = [1, 2, 2, 4];
-  let progress = 0;
-  let unlocked = false;
-  let running = false;
-  let stableCount = -1;
-  let stableSince = 0;
-  let awaitingChange = false;
-  let lastDigitTime = 0;
-  let frameCount = 0;
-  let fpsLastTime = performance.now();
-  let audioCtx = null;
-
-  function beep(freq, dur, type, delay, vol) {
-    if (!audioCtx) return;
-    const t = audioCtx.currentTime + (delay || 0);
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type || 'square';
-    osc.frequency.setValueAtTime(freq, t);
-    gain.gain.setValueAtTime(vol || 0.06, t);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(gain).connect(audioCtx.destination);
-    osc.start(t);
-    osc.stop(t + dur);
+const overlay=document.getElementById('overlay'),box=document.getElementById('box'),video=document.getElementById('cam');
+const fpsEl=document.getElementById('fps'),statusEl=document.getElementById('status');
+let password=(localStorage.getItem('handlock_pw')||'1224').split('').map(Number);
+let mode='locked',progress=0,newPw=[],attempts=0,lastCount=-1,stableSince=0,lastDigitAt=0,stream=null,hands=null,running=false,frames=0,lockUntil=0;
+let AC;function beep(f,d=0.12,type='square',when=0){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0.12,AC.currentTime+when);g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+when+d);o.connect(g).connect(AC.destination);o.start(AC.currentTime+when);o.stop(AC.currentTime+when+d);}catch(e){}}
+const sBoot=()=>{beep(440,.1);beep(660,.1,'square',.12);beep(880,.16,'square',.24);};
+const sDigit=()=>beep(1046,.09);
+const sDenied=()=>{beep(196,.3,'sawtooth');beep(147,.35,'sawtooth',.15);};
+const sSuccess=()=>{[523,659,784,1046].forEach((f,i)=>beep(f,.18,'square',i*.13));};
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.rate=0.95;u.pitch=0.7;speechSynthesis.speak(u);}catch(e){}}
+function dots(n,total=4){return '●'.repeat(n)+'○'.repeat(Math.max(0,total-n));}
+function show(html){overlay.innerHTML=html;}
+function screenLocked(){mode='locked';progress=0;attempts=0;show(`<div class="title">System Locked</div><div class="sub">Press start to begin_</div><button id="startBtn">Start Camera</button>`);document.getElementById('startBtn').onclick=()=>startCamera('password');}
+function screenPassword(sub=''){show(`<div class="title">Give Your Password</div><div class="dots">${dots(progress)}</div><div class="sub">${sub||'Show your fingers_'}</div>`);}
+function screenSetPw(){show(`<div class="title">New Password</div><div class="dots">${dots(newPw.length)}</div><div class="sub">Show 4 digits_</div>`);}
+function screenHome(){mode='home';show(`<div class="title">Hi MJ Joy</div><div class="sub">Welcome back_</div><div class="btnrow"><button id="chgBtn">Change Password</button><button id="outBtn">Logout</button></div>`);
+document.getElementById('outBtn').onclick=()=>{sBoot();screenLocked();};
+document.getElementById('chgBtn').onclick=()=>{newPw=[];startCamera('setpw');};}
+function stopCamera(){running=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}video.srcObject=null;fpsEl.style.display='none';statusEl.style.display='none';}
+async function startCamera(nextMode){
+  show(`<div class="title">Starting Camera</div><div class="sub">Please wait_</div>`);sBoot();
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:360},frameRate:{ideal:30}}});
+    video.srcObject=stream;await video.play();
+    if(!hands){hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
+      hands.setOptions({maxNumHands:1,modelComplexity:0,minDetectionConfidence:0.5,minTrackingConfidence:0.5});
+      hands.onResults(onResults);}
+    mode=nextMode;progress=0;lastCount=-1;lastDigitAt=Date.now();
+    fpsEl.style.display='block';statusEl.style.display='block';
+    if(mode==='setpw')screenSetPw();else screenPassword();
+    running=true;loop();
+  }catch(e){show(`<div class="title red">Camera Error</div><div class="sub">Allow camera permission_</div><button onclick="location.reload()">Retry</button>`);}
+}
+async function loop(){while(running){if(video.readyState>=2){try{await hands.send({image:video});}catch(e){}}await new Promise(r=>requestAnimationFrame(r));}}
+setInterval(()=>{fpsEl.textContent='FPS: '+frames*2;frames=0;},500);
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function countFingers(lm){
+  let c=0;const tips=[8,12,16,20],pips=[6,10,14,18];
+  for(let i=0;i<4;i++)if(lm[tips[i]].y<lm[pips[i]].y)c++;
+  const palm=dist(lm[0],lm[9]);
+  if(palm>0&&dist(lm[4],lm[17])/palm>1.0)c++; // thumb
+  return c;
+}
+function onResults(res){
+  frames++;
+  if(mode!=='password'&&mode!=='setpw')return;
+  if(Date.now()<lockUntil)return;
+  const lm=res.multiHandLandmarks&&res.multiHandLandmarks[0];
+  const count=lm?countFingers(lm):0;
+  statusEl.textContent=lm?('FINGERS: '+count):'NO HAND';
+  if(count!==lastCount){lastCount=count;stableSince=Date.now();return;}
+  if(count===0||Date.now()-stableSince<600)return;
+  stableSince=Date.now()+100000; // consume until count changes
+  lastDigitAt=Date.now();
+  if(mode==='setpw'){
+    newPw.push(count);sDigit();screenSetPw();
+    if(newPw.length===4){password=newPw;localStorage.setItem('handlock_pw',newPw.join(''));sSuccess();speak('Password changed');stopCamera();setTimeout(screenHome,600);}
+    return;
   }
-  function soundBoot() { beep(220, 0.12, 'sawtooth', 0); beep(440, 0.12, 'sawtooth', 0.12); beep(880, 0.18, 'sawtooth', 0.24); }
-  function soundDigit() { beep(1200, 0.08, 'square', 0); beep(1800, 0.08, 'square', 0.07); }
-  function soundDenied() { beep(160, 0.25, 'sawtooth', 0, 0.09); beep(120, 0.35, 'sawtooth', 0.2, 0.09); }
-  function soundSuccess() { [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.22, 'square', i * 0.13, 0.07)); }
-
-  function setStatus(text) {
-    statusEl.textContent = text;
-    statusEl.style.display = text ? 'block' : 'none';
-  }
-  function showDots() {
-    dotsEl.textContent = '●'.repeat(progress) + '○'.repeat(CODE.length - progress);
-  }
-  function countFingers(lm) {
-    let count = 0;
-    const tips = [8, 12, 16, 20];
-    const pips = [6, 10, 14, 18];
-    for (let i = 0; i < 4; i++) if (lm[tips[i]].y < lm[pips[i]].y) count++;
-    return count;
-  }
-  function registerDigit(digit) {
-    lastDigitTime = performance.now();
-    if (digit === CODE[progress]) {
-      progress++;
-      showDots();
-      if (progress === CODE.length) {
-        unlocked = true;
-        soundSuccess();
-        overlay.classList.remove('denied');
-        mainText.textContent = 'Login Successful';
-        subText.textContent = '';
-        dotsEl.textContent = '';
-        setStatus('');
-        setTimeout(() => {
-          mainText.textContent = 'Hi MJ Joy';
-          subText.innerHTML = 'Welcome back<span class="blink">_</span>';
-          soundBoot();
-        }, 1600);
-      } else {
-        soundDigit();
-        subText.textContent = 'Digit accepted';
-      }
-    } else {
-      soundDenied();
-      box.classList.add('denied');
-      overlay.classList.add('denied');
-      mainText.textContent = 'Access Denied';
-      subText.textContent = 'Wrong password. Try again';
-      progress = (digit === CODE[0]) ? 1 : 0;
-      showDots();
-      setTimeout(() => {
-        if (unlocked) return;
-        box.classList.remove('denied');
-        overlay.classList.remove('denied');
-        mainText.textContent = 'Give Your Password';
-        subText.textContent = '';
-      }, 1400);
+  if(count===password[progress]){
+    progress++;sDigit();
+    if(progress===password.length){
+      mode='success';sSuccess();speak('Access granted');
+      show(`<div class="title">Login Successful</div><div class="sub">Access granted_</div>`);
+      setTimeout(()=>{stopCamera();sBoot();screenHome();},1600);
+    }else screenPassword('Digit accepted_');
+  }else{
+    attempts++;sDenied();box.classList.add('denied');
+    progress=(count===password[0])?1:0;
+    if(attempts>=3){
+      lockUntil=Date.now()+30000;attempts=0;progress=0;
+      show(`<div class="title red">System Locked</div><div class="sub" id="cd">Too many attempts. Wait 30s_</div>`);
+      const iv=setInterval(()=>{const left=Math.ceil((lockUntil-Date.now())/1000);const el=document.getElementById('cd');
+        if(left<=0){clearInterval(iv);box.classList.remove('denied');lastDigitAt=Date.now();screenPassword();}
+        else if(el)el.textContent='Too many attempts. Wait '+left+'s_';},500);
+    }else{
+      show(`<div class="title red">Access Denied</div><div class="sub">Wrong password. Attempt ${attempts} of 3_</div>`);
+      setTimeout(()=>{box.classList.remove('denied');if(mode==='password')screenPassword();},1400);
     }
   }
-  function handleCount(count) {
-    if (unlocked) return;
-    const now = performance.now();
-    if (progress > 0 && now - lastDigitTime > 8000) {
-      progress = 0;
-      showDots();
-      subText.textContent = 'Timed out. Start again';
-    }
-    if (count !== stableCount) {
-      stableCount = count;
-      stableSince = now;
-      if (count === 0) awaitingChange = false;
-      return;
-    }
-    if (awaitingChange) return;
-    if (count > 0 && now - stableSince >= 600) {
-      awaitingChange = true;
-      registerDigit(count);
-    }
-  }
-  function onResults(results) {
-    frameCount++;
-    const now = performance.now();
-    if (now - fpsLastTime >= 500) {
-      fpsEl.textContent = 'FPS: ' + Math.round(frameCount * 1000 / (now - fpsLastTime));
-      frameCount = 0;
-      fpsLastTime = now;
-    }
-    const list = results.multiHandLandmarks || [];
-    if (!list.length) {
-      handleCount(0);
-      if (!unlocked) setStatus('NO HAND');
-      return;
-    }
-    const fingers = countFingers(list[0]);
-    handleCount(fingers);
-    if (!unlocked) setStatus('FINGERS: ' + fingers);
-  }
-  let hands = null;
-  async function loop() {
-    if (!running) return;
-    if (video.readyState >= 2) {
-      try { await hands.send({ image: video }); } catch (e) { /* keep going */ }
-    }
-    requestAnimationFrame(loop);
-  }
-  startBtn.addEventListener('click', async () => {
-    startBtn.disabled = true;
-    startBtn.textContent = 'Starting...';
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    soundBoot();
-    mainText.textContent = 'System Locked';
-    subText.textContent = 'Starting camera...';
-    try {
-      hands = new Hands({
-        locateFile: (file) => 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/' + file
-      });
-      hands.setOptions({
-        maxNumHands: 1,
-        modelComplexity: 0,
-        minDetectionConfidence: 0.5,
-        minTrackingConfidence: 0.5
-      });
-      hands.onResults(onResults);
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 30 } },
-        audio: false
-      });
-      video.srcObject = stream;
-      await video.play();
-      startBtn.style.display = 'none';
-      fpsEl.style.display = 'block';
-      overlay.style.background = 'rgba(1, 8, 3, 0.35)';
-      mainText.textContent = 'Give Your Password';
-      subText.textContent = '';
-      showDots();
-      soundDigit();
-      running = true;
-      loop();
-    } catch (err) {
-      mainText.textContent = 'Camera Error';
-      subText.textContent = 'Allow camera permission and try again';
-      soundDenied();
-      startBtn.disabled = false;
-      startBtn.textContent = 'Start Camera';
-    }
-  });
+}
+setInterval(()=>{if(mode==='password'&&progress>0&&Date.now()-lastDigitAt>8000&&Date.now()>=lockUntil){progress=0;screenPassword('Timed out. Start again_');}},1000);
+screenLocked();
 </script>
 </body>
 </html>
